@@ -2,7 +2,7 @@
  "harness": "2.0",
  "platform": "android",
  "name": "Habit Garden",
- "prompt": "Can you build me an app/widget for my android phone that tracks some habits in a fun, simple, colorful way? I want to add mediation, long dog walk, exercise goals, things like that. Daily and options for several times a week or month Change: Can you use this design elements and colors as a guide? (an Art Nouveau flower poster)",
+ "prompt": "Can you build me an app/widget for my android phone that tracks some habits in a fun, simple, colorful way? I want to add mediation, long dog walk, exercise goals, things like that. Daily and options for several times a week or month Change: Can you use this design elements and colors as a guide? (an Art Nouveau flower poster) Change: I'd like to be able edit a hanit",
  "look": {
   "level": 3,
   "manner": true,
