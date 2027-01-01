@@ -1,0 +1,30 @@
+{
+ "harness": "2.0",
+ "platform": "android",
+ "name": "Habit Garden",
+ "prompt": "Can you build me an app/widget for my android phone that tracks some habits in a fun, simple, colorful way? I want to add mediation, long dog walk, exercise goals, things like that. Daily and options for several times a week or month Change: Can you use this design elements and colors as a guide? (an Art Nouveau flower poster)",
+ "look": {
+  "level": 3,
+  "manner": true,
+  "style": "Blooming vines",
+  "idea": "Which habits are left, how far each is",
+  "hero": "Count to go in a beaded medallion over vines that bloom",
+  "archetype": "picture",
+  "palette": "sage, cream, gold, poppy, lavender, rose",
+  "type": "Serif Bold count, SemiBold names"
+ },
+ "hosts": [],
+ "connector": null,
+ "input": {
+  "action": "add",
+  "hint": "Yoga 3x week, Hike 2x month, Floss",
+  "sample": "Yoga 3x week"
+ },
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

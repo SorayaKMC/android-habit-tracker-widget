@@ -1,0 +1,16 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "each habit by name with its goal (daily, times a week, times a month), how far it is now, a tick to log it, a way to add more habits; how many are left today",
+  "asked": "fun, simple, colorful; then: use the design elements and colors of my picture as a guide (Art Nouveau poster: sage to cream ground with sun rays, gold double line, dark brown frame, round beaded medallion, curled vines, anemones, roses and daisies in orange, rose, peach, lavender, plum)",
+  "theme": null,
+  "manner": "Art Nouveau flower poster, as in the person's picture",
+  "play": false,
+  "build": "groceries",
+  "ideas": [
+    {"name": "Blooming vines", "body": "list, a vine per habit", "move": "symbol", "holds": "one bud per time in the goal, a flower once done; the medallion holds the count to go", "own": true, "ground": ["#EFE6D0", "#E3CFA5", "#D9663B", "#2A2F26", "#3A2F26"], "rows": "tick, name, vine with buds and flowers", "fit": 5, "calm": false},
+    {"name": "Flower bed", "body": "keys, a stem per habit", "move": "colors", "holds": "height of each stem is the share of the goal", "own": true, "ground": ["#EFE6D0", "#E3CFA5", "#9C86BE", "#2A2F26", "#3A2F26"], "rows": "columns with a name below", "fit": 3, "calm": false},
+    {"name": "Medallion ring", "body": "count, a beaded ring", "move": "dots", "holds": "beads on the ring are habits done today", "own": true, "ground": ["#EFE6D0", "#E3CFA5", "#B98E45", "#2A2F26", "#3A2F26"], "rows": "names under the medallion", "fit": 3, "calm": false},
+    {"name": "Plain poster", "body": "count, large number and a box", "move": "digits", "holds": "the number is the habits to go", "own": true, "ground": ["#EFE6D0", "#E3CFA5", "#6F8F63", "#2A2F26", "#3A2F26"], "rows": "tick, name, 2 of 3", "fit": 3, "calm": true}
+  ]
+}

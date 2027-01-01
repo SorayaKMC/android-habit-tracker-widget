@@ -1,0 +1,12 @@
+# Written by the widget checker, made anew on each run
+/index.html
+/preview.json
+/start.js
+/*.svg
+/kept/
+/.new
+/.rounds.json
+
+# Secrets and installed packages
+.env*
+node_modules/
