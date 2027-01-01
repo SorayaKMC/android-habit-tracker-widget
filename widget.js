@@ -54,6 +54,11 @@ const parse = text => {
   m = t.match(/^(.*?)[\s,:-]+(\d+)\s*(?:x|times)$/i);
   return m ? plan(m[1], +m[2], "week") : plan(t, 1, "day");
 };
+// The same words to change a habit: a name, a plan ("4x week") or both. What is not typed stays
+const change = (h, text) => {
+  const t = text.trim(), only = parse("? " + t), p = parse(t);
+  return only.name === "?" ? { ...only, name: h.name } : p.name === t ? { name: t, n: h.n, per: h.per } : p;
+};
 // Less and more often, for the minus and plus keys
 const LADDER = [[1, "month"], [2, "month"], [3, "month"], [1, "week"], [2, "week"], [3, "week"], [4, "week"], [5, "week"], [6, "week"], [1, "day"]];
 const rate = (n, per) => n * { day: 30.4, week: 4.35, month: 1 }[per];
@@ -104,14 +109,15 @@ widget = {
   initialState: { habits: START, log: {}, next: 4, edit: false },
   refreshMinutes: 720,
   timeline(ctx) { return midnights(ctx.now); },
-  leftOut: { small: ["edit", "step", "remove"], wide: ["edit", "step", "remove"], tall: ["edit", "step", "remove"] },
+  leftOut: { small: ["step", "remove"], wide: ["step"], tall: ["step", "remove"] },
   actions: {
     toggle(ctx, a) {
       const t = today(ctx), ids = ctx.state.log[t] ?? [], log = Object.fromEntries(Object.entries(ctx.state.log).filter(([day]) => +day > t - KEEP));
       log[t] = ids.includes(a.id) ? ids.filter(id => id !== a.id) : [...ids, a.id];
       ctx.state.log = log;
     },
-    add(ctx, a) {   // a name that is there already gets the new plan and keeps its history
+    add(ctx, a) {   // with an id it changes that habit. A name that is there already gets the new plan. Both keep the history
+      if (a.id !== undefined) { ctx.state.habits = ctx.state.habits.map(h => (h.id === a.id ? { ...h, ...change(h, a.text) } : h)); return; }
       const { name, n, per } = parse(a.text), old = ctx.state.habits.find(h => h.name.toLowerCase() === name.toLowerCase());
       if (!name) throw new Error("no name");
       if (old) { ctx.state.habits = ctx.state.habits.map(h => (h === old ? { id: h.id, name: h.name, n, per } : h)); return; }
@@ -123,28 +129,36 @@ widget = {
     remove(ctx, a) { ctx.state.habits = ctx.state.habits.map(h => (h.id === a.id ? { ...h, gone: !h.gone } : h)); },   // can be taken back until Done
   },
   render(ctx) {
-    const W = ctx.width, H = ctx.height, size = ctx.size, flat = H < 160, t = today(ctx), edit = ctx.state.edit && size === "large";
+    const W = ctx.width, H = ctx.height, size = ctx.size, flat = H < 160, t = today(ctx), edit = ctx.state.edit;
     const list = edit ? ctx.state.habits : live(ctx), full = ctx.state.habits.length >= MAX, side = size === "wide", block = H >= 480 && !side;
     const slim = W < 170 || flat, T = slim ? 5 : 8, E = slim ? 11 : 14, s = flat ? 64 : side ? (W < 300 || H < 190 ? 68 : 88) : slim ? 62 : size === "small" ? 68 : H < 340 ? 76 : 92;
     const headW = side && !flat ? s + 2 * E - 4 : 0, listW = W - 2 * T - (flat ? 2 * E + 124 : side ? headW + E + 4 : 2 * E), narrow = listW < 150, roomy = listW >= 230, trim = narrow && !slim && size === "small";
-    const add = button(full ? "Full" : "Add a habit", "add", action("add"), !full, W < 150 ? 34 : 40), pen = size === "large" && button(edit ? "Done editing" : "Edit habits", edit ? "check" : "edit", action("edit"));
+    const ks = flat || W < 150 || size === "small" ? 32 : side && s < 80 ? 36 : 40, add = button(full ? "Full" : "Add a habit", "add", action("add"), !full, ks), pen = button(edit ? "Done editing" : "Edit habits", edit ? "check" : "edit", action("edit"), true, ks), keys = Column({ verticalArrangement: Arrangement.spacedBy(4) }, pen, add);
 
+    const nth = h => (list.filter(o => o.name === h.name).length > 1 ? ", " + (list.indexOf(h) + 1) + " of " + list.length : "");   // tells 2 habits of one name apart for TalkBack
     const row = (h, k) => {
       const on = logged(ctx, h, t), room = Math.floor(listW - (narrow ? 30 : 36)) - 1, meta = !narrow && !roomy, tallV = side ? (narrow ? 14 : 16) : Math.max(narrow ? 14 : 18, Math.min(30, Math.floor(rowsH / k) - (narrow ? 42 : 34)));
-      const dot = Box((on ? M.size(24).background(DONE, CircleShape) : M.size(24).border(2.5, RING, CircleShape)).semantics({ contentDescription: on ? "Done today" : "Not done today" }), { contentAlignment: Alignment.Center }, on ? Icon("check", M.size(16), { tint: ONDONE, bold: true }) : null);
+      const dot = Box((on ? M.size(24).background(DONE, CircleShape) : M.size(24).border(2.5, RING, CircleShape)).semantics({ contentDescription: (on ? "Done today" : "Not done today") + nth(h) }), { contentAlignment: Alignment.Center }, on ? Icon("check", M.size(16), { tint: ONDONE, bold: true }) : null);
       return Row(M.fillMaxWidth().fillParentMaxHeight(1 / k).toggleable(on, action("toggle", { id: h.id })), { ...mid, horizontalArrangement: Arrangement.spacedBy(narrow ? 6 : 12) }, dot,
         Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(narrow ? 3 : side ? 1 : 4) },
           Row(mid, say(h.name, narrow ? 13 : 15, FontWeight.SemiBold, INK, M.weight(1), { maxLines: narrow && !trim ? 2 : 1 }), roomy ? say(progress(ctx, h, true), 13, FontWeight.Normal, SOFT) : null),
           Row(mid, vine(ctx, h, room - (meta ? 70 : 0), tallV, narrow ? progress(ctx, h, true) : null), meta ? say(progress(ctx, h), 13, FontWeight.Normal, SOFT, M.weight(1), { textAlign: TextAlign.End }) : null)));
     };
     const small = (says, icon, onClick, enabled = true) => Box((enabled ? M : M.alpha(0.4)).size(32).clickable(onClick, { enabled }), { contentAlignment: Alignment.Center }, Icon(icon, M.size(20), { tint: INK, bold: true, contentDescription: says }));
-    const editRow = (h, k) => Row(M.fillMaxWidth().fillParentMaxHeight(1 / k), mid, flower(10, h.gone ? BUD : colorOf(h)),
-      Column(M.weight(1).padding({ start: 8 }), say(h.name, roomy ? 15 : 13, FontWeight.SemiBold, h.gone ? SOFT : INK, M, { maxLines: roomy ? 1 : 2 }), say(h.gone ? "Removed" : planOf(h), 13, FontWeight.Normal, SOFT)),
-      h.gone ? null : [small("Less often, " + h.name, "minus", action("step", { id: h.id, by: -1 }), !!nextPlan(h, -1)), small("More often, " + h.name, "add", action("step", { id: h.id, by: 1 }), !!nextPlan(h, 1))],
-      small((h.gone ? "Keep " : "Remove ") + h.name, h.gone ? "arrowBendUpLeft" : "trash", action("remove", { id: h.id })));
+    // To edit: a tap on the name takes new words. Steps stand in large only, the bin where a name still fits beside it
+    const bin = listW >= 110, spare = listW - (bin ? 32 : 0) - (size === "large" ? 64 : 0), petal = spare >= 140, lines = spare < 110 ? 2 : 1;
+    const editRow = (h, k) => {
+      const called = h.name + nth(h);
+      return Row(M.fillMaxWidth().fillParentMaxHeight(1 / k), mid,
+        Row(h.gone ? M.weight(1) : M.weight(1).heightIn({ min: 34 }).clickable(action("add", { id: h.id })), { ...mid, horizontalArrangement: Arrangement.spacedBy(8) }, petal ? flower(10, h.gone ? BUD : colorOf(h)) : null,
+          Column(M.weight(1), say(h.name, roomy ? 15 : 13, FontWeight.SemiBold, h.gone ? SOFT : INK, M, { maxLines: lines }),
+            Row({ ...mid, horizontalArrangement: Arrangement.spacedBy(4) }, say(h.gone ? "Removed" : planOf(h), 13, FontWeight.Normal, SOFT), h.gone ? null : Icon("edit", M.size(14), { tint: SOFT, contentDescription: "Change " + called })))),
+        h.gone || size !== "large" ? null : [small("Less often, " + called, "minus", action("step", { id: h.id, by: -1 }), !!nextPlan(h, -1)), small("More often, " + called, "add", action("step", { id: h.id, by: 1 }), !!nextPlan(h, 1))],
+        bin && small((h.gone ? "Keep " : "Remove ") + called, h.gone ? "arrowBendUpLeft" : "trash", action("remove", { id: h.id })));
+    };
 
     const week = weekOf(t, MONDAY), inner = H - 2 * T - (side ? 12 : s + 34), rowsH = block ? inner * 0.62 : inner;
-    const k = Math.min(Math.max(1, list.length), fits(rowsH, trim ? 42 : narrow || (edit && !roomy) ? 58 : side ? 41 : 48, ctx));
+    const k = Math.min(Math.max(1, list.length), fits(rowsH, edit ? (lines > 1 ? 58 : 42) : trim ? 42 : narrow ? 58 : side ? 41 : 48, ctx));
     const rows = m => (list.length ? LazyColumn(m, items(list, { key: h => h.id }, h => (edit ? editRow : row)(h, k))) : Row(m, { ...mid, horizontalArrangement: Arrangement.SpaceEvenly }, BLOOMS.slice(0, narrow ? 2 : 4).map(c => flower(narrow ? 16 : 24, P(...c)))));
 
     // This week, a stem a day: a flower for each habit done, and for today a bud for each still to go
@@ -164,10 +178,10 @@ widget = {
     const frame = (...kids) => MaterialTheme({ colorScheme: { primary: DONE, onPrimary: ONDONE } }, Surface({ color: BROWN, contentColor: INK }, Box(M.padding(T).fillMaxSize().clip(WidgetCornerShape).background(ground),
       Canvas(M.matchParentSize().clip(WidgetCornerShape), d => fill(d, sun, Color(0x1AB98E45), thin(2))), Box(M.matchParentSize().padding(3).border(1.5, GOLD, WidgetCornerShape)), ...kids)));
 
-    if (flat) return frame(Row(M.fillMaxSize().padding({ horizontal: E }), { ...mid, horizontalArrangement: Arrangement.spacedBy(10) }, medal(ctx, s), rows(M.weight(1).fillMaxHeight().padding({ vertical: 6 })), add));
-    if (side) return frame(Row(M.fillMaxSize(), Column(M.width(headW).fillMaxHeight().padding({ vertical: 10 }), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.SpaceEvenly }, medal(ctx, s), add),
+    if (flat) return frame(Row(M.fillMaxSize().padding({ horizontal: E }), { ...mid, horizontalArrangement: Arrangement.spacedBy(10) }, medal(ctx, s), rows(M.weight(1).fillMaxHeight().padding({ vertical: 6 })), keys));
+    if (side) return frame(Row(M.fillMaxSize(), Column(M.width(headW).fillMaxHeight().padding({ vertical: 10 }), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.SpaceEvenly }, medal(ctx, s), Row({ horizontalArrangement: Arrangement.spacedBy(6) }, pen, add)),
       rows(M.weight(1).fillMaxHeight().padding({ start: 4, end: E, vertical: 6 }))));
-    const head = size === "large" ? [pen, W >= 330 ? sprig(M.weight(1).height(s * 0.85)) : Spacer(M.weight(1)), medal(ctx, s), W >= 330 ? sprig(M.weight(1).height(s * 0.85), true) : Spacer(M.weight(1)), add] : [medal(ctx, s), Spacer(M.weight(1)), add];
+    const head = size === "large" ? [pen, W >= 330 ? sprig(M.weight(1).height(s * 0.85)) : Spacer(M.weight(1)), medal(ctx, s), W >= 330 ? sprig(M.weight(1).height(s * 0.85), true) : Spacer(M.weight(1)), add] : [medal(ctx, s), Spacer(M.weight(1)), keys];
     return frame(Column(M.fillMaxSize(), Row(M.fillMaxWidth().padding({ horizontal: E, top: 10, bottom: 4 }), mid, head), rule,
       rows(M.weight(block ? 0.62 : 1).fillMaxWidth().padding({ horizontal: E, bottom: 8 })),
       block && [rule, Column(M.weight(0.38).padding({ horizontal: E, top: 4, bottom: 10 }), say("This week", 13, FontWeight.SemiBold, SOFT), Row(M.weight(1).padding({ top: 4 }), week.map(upright)))]));
